@@ -1,0 +1,457 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <title>ELHADART EVEN/ODD PRO SCANNER | True Deriv Ticks • BB(20,2) • RSI(14) • Streak & Heatmap • Max 6 Runs</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: { colors: { darker: '#030712', cardbg: '#0d1b2a', accent: '#10b981', gold: '#FFD700', fxgreen: '#00ff88' } }
+            }
+        }
+    </script>
+    <style>
+        .fx-glow { text-shadow: 0 0 35px rgba(0, 255, 136, 0.75); }
+        .wallpaper-bg { background-color: #030712; background-image: radial-gradient(circle at 50% 20%, rgba(0, 255, 136, 0.12) 0%, transparent 55%), radial-gradient(circle at 15% 85%, rgba(0, 168, 255, 0.1) 0%, transparent 45%); }
+        .trading-grid-bg { background-image: linear-gradient(rgba(0, 255, 136, 0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(0, 255, 136, 0.03) 1px, transparent 1px); background-size: 24px 24px; }
+        .tick-up { color: #00ff88 !important; transition: color 0.15s ease; }
+        .tick-down { color: #ff4d4d !important; transition: color 0.15s ease; }
+    </style>
+</head>
+<body class="wallpaper-bg trading-grid-bg text-slate-100 font-sans min-h-screen flex flex-col justify-between selection:bg-emerald-500 selection:text-white">
+
+    <!-- SPLASH SCREEN & PKCE OAUTH GATEWAY -->
+    <div id="splash-screen" class="fixed inset-0 z-50 bg-[#030712] flex flex-col items-center justify-between p-6 transition-opacity duration-500 overflow-y-auto">
+        <div class="w-full max-w-lg mx-auto flex flex-col items-center text-center space-y-8 my-auto py-10">
+            <div class="space-y-3">
+                <div class="text-3xl sm:text-5xl font-black tracking-wider text-cyan-400 fx-glow uppercase leading-none">
+                    ELHADART <span class="text-white">GLOBAL FX</span>
+                </div>
+                <div class="flex items-center justify-center space-x-3 text-2xl sm:text-4xl font-black text-white tracking-widest">
+                    <span>EVEN / ODD PRO</span>
+                    <span class="text-fxgreen text-4xl sm:text-6xl fx-glow">SCANNER</span>
+                </div>
+                <div class="text-xs sm:text-sm font-mono tracking-[0.14em] text-slate-300 uppercase pt-2 border-t border-slate-800">
+                    True Deriv Ticks • BB(20,2) Squeeze Filter • RSI(14) • 25/50/100 Freq • Streak & 0–9 Heatmap • Max 6 Runs
+                </div>
+            </div>
+
+            <div class="w-full bg-slate-950/95 border-2 border-fxgreen/60 rounded-3xl p-6 shadow-[0_0_50px_rgba(0,255,136,0.3)] space-y-4 backdrop-blur-xl">
+                <div class="text-xs font-mono text-gold font-bold uppercase tracking-wider">
+                    3-LAYER EVEN / ODD MEAN-REVERSION & TREND ARCHITECTURE
+                </div>
+                <p class="text-xs text-slate-300 font-mono">
+                    Layer 1 checks Tick Velocity, BB(20,2) squeeze & RSI(14) (25–75). Layer 2 checks 50-tick Even/Odd split (>=58%/42%) & 20-tick single-digit dominance. Layer 3 waits for a 3–6 tick streak before locking your Entry Feeder Digit.
+                </p>
+                <button onclick="authDeriv()" class="w-full bg-gradient-to-r from-emerald-500 to-fxgreen hover:from-emerald-400 hover:to-emerald-300 text-slate-950 font-black py-4 rounded-2xl uppercase text-sm tracking-wider shadow-[0_0_30px_rgba(0,255,136,0.5)] transition flex items-center justify-center space-x-2">
+                    <span>SIGN UP / SIGN IN VIA DERIV OAUTH</span>
+                </button>
+            </div>
+
+            <div class="w-full space-y-2.5">
+                <div class="text-xs font-mono text-gold font-bold animate-pulse" id="splash-status-text">
+                    Calibrating BB(20,2), RSI(14), 25/50/100 Even/Odd Rolling Windows & 0–9 Dominance Heatmap...
+                </div>
+                <div class="w-full bg-slate-900 rounded-full h-2.5 border border-slate-800 overflow-hidden">
+                    <div id="splash-progress-bar" class="bg-gradient-to-r from-cyan-400 via-fxgreen to-gold h-full w-0 transition-all duration-1000"></div>
+                </div>
+                <div class="text-[11px] font-mono text-slate-400" id="splash-countdown-text">
+                    Calibrating Even/Odd Pro Matrix: 01:30 (Deriv Tick Stream)
+                </div>
+            </div>
+
+            <div class="w-full space-y-2">
+                <button onclick="dismissSplash()" class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black py-3.5 rounded-xl uppercase text-xs tracking-wider border border-emerald-400 transition shadow-[0_0_20px_rgba(0,255,136,0.4)]">
+                    Enter Even/Odd Pro Scanner Now
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ALERT TOAST -->
+    <div id="profit-toast-banner" class="fixed top-20 right-6 z-45 transform translate-x-full opacity-0 transition-all duration-500 pointer-events-none">
+        <div class="bg-slate-950/95 border-2 border-emerald-500 rounded-2xl p-4 shadow-[0_0_35px_rgba(0,255,136,0.4)] backdrop-blur-xl flex items-center space-x-3.5">
+            <div class="bg-emerald-500/20 p-2.5 rounded-xl border border-emerald-500/40 text-fxgreen text-lg">OK</div>
+            <div>
+                <div class="text-[10px] font-mono font-bold tracking-widest text-fxgreen uppercase">EVEN/ODD PRO ALERT</div>
+                <div id="profit-toast-details" class="text-xs font-bold text-white mt-0.5">Even/Odd Pro signal or guardrail update — ELHADARTGLOBALFX</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <header class="bg-slate-950/90 backdrop-blur-md border-b border-slate-800/80 px-6 py-3 flex flex-wrap items-center justify-between gap-4 sticky top-0 z-40">
+        <div class="flex items-center space-x-3">
+            <div class="w-3 h-3 bg-fxgreen rounded-full animate-ping"></div>
+            <div>
+                <span class="font-black tracking-widest text-cyan-400 text-sm block">ELHADART EVEN / ODD PRO SCANNER</span>
+                <span id="header-asset-count" class="text-[10px] font-mono text-fxgreen">15 Synthetic Indices • BB(20,2) • RSI(14) • Streak & Heatmap • Max 6 Runs</span>
+            </div>
+        </div>
+        <div class="flex items-center space-x-2.5 flex-wrap">
+            <button onclick="openDerivCashier('deposit')" class="bg-emerald-600/20 hover:bg-emerald-600 text-fxgreen hover:text-white text-xs font-bold px-3 py-1.5 rounded-xl border border-emerald-500/40 transition">
+                Deposit
+            </button>
+            <button onclick="openDerivCashier('withdraw')" class="bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white text-xs font-bold px-3 py-1.5 rounded-xl border border-rose-500/40 transition">
+                Withdraw
+            </button>
+            <select id="account-selector" onchange="handleAccountSelect(this.value)" class="hidden bg-slate-900 border border-fxgreen/40 text-fxgreen text-[10px] font-mono font-bold px-2 py-1.5 rounded-xl">
+            </select>
+            <span id="oauth-connection-badge" class="text-[10px] font-mono font-bold text-gold bg-amber-950/70 px-2.5 py-1 rounded border border-gold/40">Awaiting Deriv Ticks</span>
+            <button onclick="toggleTerminalAudio()" class="bg-slate-900 hover:bg-slate-800 text-fxgreen text-xs font-mono font-bold px-3 py-1.5 rounded-xl border border-fxgreen/30">
+                <span id="audio-status-icon">SFX</span> <span id="audio-status-text">ON</span>
+            </button>
+            <div class="flex bg-slate-900 p-1 rounded-xl border border-slate-800 text-xs">
+                <button id="btn-demo" onclick="setMode('demo')" class="px-3 py-1 rounded-lg font-bold bg-emerald-600 text-white transition">DEMO</button>
+                <button id="btn-real" onclick="setMode('real')" class="px-3 py-1 rounded-lg font-semibold text-slate-400 hover:text-white transition">REAL</button>
+            </div>
+            <div class="text-right">
+                <div id="account-id-label" class="text-[10px] text-slate-400 uppercase font-mono">Demo Balance</div>
+                <div id="account-balance" class="text-sm font-bold font-mono text-emerald-400">$1,000.00</div>
+            </div>
+            <button onclick="authDeriv()" class="bg-gradient-to-r from-emerald-500 to-fxgreen hover:from-emerald-400 hover:to-emerald-300 text-slate-950 text-xs font-black px-4 py-2 rounded-xl transition shadow-[0_0_15px_rgba(0,255,136,0.3)]">
+                Connect / Affiliate Sign Up
+            </button>
+        </div>
+    </header>
+
+    <!-- MAIN GRID -->
+    <main class="flex-1 max-w-[1680px] w-full mx-auto p-4 lg:p-6 grid grid-cols-1 lg:grid-cols-4 gap-6">
+
+        <!-- COLUMN 1: EVEN/ODD PRO SIGNAL BOX + SYNTHETIC SCANNER -->
+        <div class="space-y-6">
+            <!-- EVEN/ODD SIGNAL BOX -->
+            <div class="bg-slate-950/95 backdrop-blur-xl border-2 border-fxgreen rounded-2xl p-4 shadow-[0_0_25px_rgba(0,255,136,0.2)] space-y-3 font-mono relative">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-2">
+                    <div class="flex items-center space-x-1.5">
+                        <h2 class="text-xs font-black uppercase tracking-wider text-fxgreen">Even / Odd Pro Signal Box</h2>
+                    </div>
+                    <span id="side-signal-live-badge" class="text-[9px] font-black bg-gold text-slate-950 px-2 py-0.5 rounded">VERIFYING</span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2 text-[11px]">
+                    <div class="bg-slate-900 p-2 rounded-xl border border-slate-800">
+                        <div class="text-[9px] text-slate-400 uppercase">Asset to Take</div>
+                        <div id="side-sig-asset" class="text-white font-bold truncate">R_10 (Volatility)</div>
+                    </div>
+                    <div class="bg-slate-900 p-2 rounded-xl border border-slate-800">
+                        <div class="text-[9px] text-slate-400 uppercase">Contract to Take</div>
+                        <div id="side-sig-contract" class="text-gold font-bold truncate">EVEN (Reversion)</div>
+                    </div>
+                    <div class="bg-slate-900 p-2.5 rounded-xl border-2 border-fxgreen/60 col-span-2 flex justify-between items-center">
+                        <div>
+                            <div class="text-[9px] text-fxgreen uppercase font-bold">Entry Point Digit (Feeder Digit)</div>
+                            <div id="feeder-lock-subtitle" class="text-[9px] text-slate-400">Confirm Last Digit on Chart • Auto-Shifts on Squeeze/Spike</div>
+                        </div>
+                        <div id="side-sig-feeder" class="text-fxgreen font-black text-3xl tracking-wider">2</div>
+                    </div>
+                    <div class="bg-slate-900 p-2 rounded-xl border border-slate-800">
+                        <div class="text-[9px] text-slate-400 uppercase">Default Candle TF</div>
+                        <div id="side-sig-candle" class="text-cyan-400 font-bold truncate">1m Candle</div>
+                    </div>
+                    <div class="bg-slate-900 p-2 rounded-xl border border-slate-800">
+                        <div class="text-[9px] text-slate-400 uppercase">Runs / Ticks Expiry</div>
+                        <div id="side-sig-ticks" class="text-white font-bold truncate">1 Tick</div>
+                    </div>
+                    <div class="bg-slate-900 p-2 rounded-xl border border-gold/40 col-span-2 flex justify-between items-center">
+                        <span class="text-[9px] text-gold uppercase font-bold">Number of Runs (Max 6 Cap):</span>
+                        <span id="side-sig-runs" class="text-gold font-black text-xs">0 / 3 Runs (Cap 6)</span>
+                    </div>
+                </div>
+
+                <!-- 3-LAYER GATEKEEPER VERDICT -->
+                <div id="expectancy-warning-box" class="bg-amber-950/40 border border-gold/50 rounded-xl p-2.5 space-y-1 text-[10px]">
+                    <div class="flex justify-between font-bold text-gold">
+                        <span>3-Layer Gate (L1 • L2 • L3)</span>
+                        <span id="exp-breakeven-rate">50t: 60/40% | Strk: 4t</span>
+                    </div>
+                    <div id="exp-asymmetry-text" class="text-slate-300 leading-snug">
+                        Verifying Layer 1 (BB 20,2 width, RSI 14, tick speed), Layer 2 (50-tick >=58% imbalance & 20-tick heatmap), and Layer 3 (3–6 tick streak).
+                    </div>
+                    <div id="exp-filter-verdict" class="text-[9px] font-bold text-gold">
+                        STATUS: 3-LAYER DERIV GATE • AUTO-SHIFT ON SQUEEZE/NOISE
+                    </div>
+                </div>
+
+                <div class="bg-slate-900/90 p-2 rounded-xl border border-slate-800 space-y-1 text-[10px]">
+                    <div class="flex justify-between">
+                        <span class="text-slate-400">Active E/O Boat:</span>
+                        <span id="side-sig-boat" class="text-cyan-300 font-bold">Boat 1: Even Reversion (4+ Odd)</span>
+                    </div>
+                    <div id="side-sig-command" class="text-[9px] text-emerald-300 break-all bg-slate-950 p-1.5 rounded border border-slate-800/80">
+                        DERIV_BOT(Asset=R_10, Contract=DIGITEVEN, ConfirmChartDigit=2, CandleTF=1m, Ticks=1t, MaxRuns=3/6)
+                    </div>
+                </div>
+
+                <div class="flex gap-2 items-center">
+                    <button onclick="forceNextMarketShift()" class="flex-1 bg-cyan-500/20 hover:bg-cyan-500 text-cyan-300 hover:text-slate-950 border border-cyan-500/40 font-bold py-1.5 rounded-xl text-[10px] uppercase transition">
+                        Shift TF / Asset
+                    </button>
+                    <div class="flex-1 bg-emerald-950/90 border border-fxgreen/60 text-fxgreen font-black py-1.5 px-2 rounded-xl text-[9px] uppercase text-center">
+                        MOMENTUM CHECK: <span id="shift-countdown-pill">12s</span>
+                    </div>
+                </div>
+
+                <button onclick="copySideSignalSettings()" class="w-full bg-gold hover:bg-amber-400 text-slate-950 font-black py-2 rounded-xl text-[10px] uppercase transition shadow-[0_0_12px_rgba(255,215,0,0.35)]">
+                    Copy Even/Odd Pro Signal
+                </button>
+            </div>
+
+            <!-- SYNTHETIC INDICES SCANNER (VOLATILITY, VOLATILITY 1S, JUMP) -->
+            <div class="bg-slate-950/85 backdrop-blur-xl border border-slate-800/80 rounded-2xl p-4 shadow-2xl space-y-3 relative">
+                <div class="flex justify-between items-center gap-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-slate-300">Even / Odd Pro Scanner (15)</h2>
+                    <label class="flex items-center space-x-1 text-[10px] font-mono text-fxgreen cursor-pointer">
+                        <input id="strict-aplus-wait-toggle" type="checkbox" checked onchange="renderScanner()" class="accent-emerald-500">
+                        <span>True Deriv Only</span>
+                    </label>
+                </div>
+
+                <!-- STRATEGY MODE (MEAN REVERSION VS TREND) & SIDE LOCK -->
+                <div class="grid grid-cols-2 gap-1.5 text-[10px] font-mono">
+                    <select id="eo-mode-select" onchange="updateStrategyModeOverride()" class="bg-slate-900 border border-cyan-500/40 text-cyan-300 font-bold rounded-lg px-2 py-1">
+                        <option value="reversion" selected>Mean Reversion (Break Streak)</option>
+                        <option value="trend">Trend Follow (Ride Dominant)</option>
+                        <option value="hybrid">Hybrid Auto (L1–L3 Best)</option>
+                    </select>
+                    <select id="eo-side-override" onchange="updateStrategyModeOverride()" class="bg-slate-900 border border-gold/40 text-gold font-bold rounded-lg px-2 py-1">
+                        <option value="auto" selected>Auto Even / Odd</option>
+                        <option value="EVEN">Lock EVEN Only</option>
+                        <option value="ODD">Lock ODD Only</option>
+                    </select>
+                </div>
+
+                <!-- SYNTHETIC CATEGORIES -->
+                <div class="grid grid-cols-4 gap-1 text-[10px] font-mono">
+                    <button onclick="switchCategory('all')" id="cat-all" class="bg-emerald-600 text-white font-bold py-1.5 px-1 rounded-lg transition">All 15</button>
+                    <button onclick="switchCategory('volatility')" id="cat-volatility" class="bg-slate-900 text-slate-300 py-1.5 px-1 rounded-lg transition border border-slate-800">Vol</button>
+                    <button onclick="switchCategory('volatility_1s')" id="cat-volatility_1s" class="bg-slate-900 text-slate-300 py-1.5 px-1 rounded-lg transition border border-slate-800">Vol 1s</button>
+                    <button onclick="switchCategory('jump')" id="cat-jump" class="bg-slate-900 text-slate-300 py-1.5 px-1 rounded-lg transition border border-slate-800">Jump</button>
+                </div>
+
+                <div class="grid grid-cols-3 text-[10px] font-mono text-slate-400 border-b border-slate-800 pb-1 px-1 pt-1">
+                    <div>SYNTHETIC / TF</div>
+                    <div class="text-right">SIGNAL / 50T</div>
+                    <div class="text-right">STREAK / GATE</div>
+                </div>
+                <div id="scanner-market-list" class="space-y-1.5 max-h-[260px] overflow-y-auto text-[11px] font-mono">
+                    <div class="text-fxgreen text-center py-4 animate-pulse">Connecting to True Deriv Tick Stream & Computing BB(20,2), RSI(14), 25/50/100 Freq & 0–9 Heatmap...</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUMN 2 & 3: CHART + 3-LAYER INDICATORS + 0-9 HEATMAP + MAX 6 RUNS -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- TRADINGVIEW CHART -->
+            <div id="chart-card-wrapper" class="bg-slate-950/85 backdrop-blur-xl border border-slate-800/80 rounded-2xl p-4 shadow-2xl space-y-3 transition-all duration-300">
+                <div class="flex flex-wrap justify-between items-center gap-2">
+                    <div>
+                        <h2 id="chart-title-label" class="text-xs font-bold uppercase tracking-wider text-fxgreen">TradingView Reference Chart & Even/Odd 3-Layer Tick Engine</h2>
+                        <span id="adaptive-shift-status" class="text-[10px] font-mono text-cyan-300">Layer 1: BB(20,2) + RSI(14) + Vel | Layer 2: 50t >=58% Split + 20t Heatmap | Layer 3: 3–6t Streak</span>
+                    </div>
+                    <div class="flex items-center space-x-2 flex-wrap gap-1">
+                        <button onclick="toggleChartFullscreen()" id="expand-chart-btn" class="bg-emerald-600/20 hover:bg-emerald-600 text-fxgreen hover:text-white text-[10px] font-mono font-bold px-2.5 py-1 rounded-lg border border-emerald-500/40 transition">
+                            <span>Expand</span>
+                        </button>
+                        <div class="flex flex-wrap gap-1 text-[10px] font-mono">
+                            <button onclick="changeChartTimeframe('1')" class="tf-btn px-2 py-1 rounded bg-emerald-600 text-white font-bold" data-tf="1">1m</button>
+                            <button onclick="changeChartTimeframe('2')" class="tf-btn px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-300" data-tf="2">2m</button>
+                            <button onclick="changeChartTimeframe('3')" class="tf-btn px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-300" data-tf="3">3m</button>
+                            <button onclick="changeChartTimeframe('5')" class="tf-btn px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-300" data-tf="5">5m</button>
+                            <button onclick="changeChartTimeframe('10')" class="tf-btn px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-300" data-tf="10">10m</button>
+                            <button onclick="changeChartTimeframe('15')" class="tf-btn px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-300" data-tf="15">15m</button>
+                            <button onclick="changeChartTimeframe('30')" class="tf-btn px-2 py-1 rounded bg-slate-900 border border-slate-800 text-slate-300" data-tf="30">30m</button>
+                        </div>
+                    </div>
+                </div>
+                <div id="chart-view-port" class="bg-slate-900 rounded-xl border border-slate-800 p-2 relative h-[210px]">
+                    <div id="tradingview_advanced_chart" class="w-full h-full"></div>
+                </div>
+
+                <!-- 3-LAYER INDICATORS + 0-9 DIGIT DOMINANCE HEATMAP -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 font-mono space-y-2">
+                    <div class="flex justify-between items-center text-[10px] flex-wrap gap-2">
+                        <span class="text-fxgreen font-bold uppercase">Even/Odd Statistical & Gatekeeper Metrics (<span id="live-tick-symbol-tag">R_10</span>)</span>
+                        <span class="text-white font-bold">Quote: <span id="live-big-quote" class="text-fxgreen">6321.456</span> | Entry Digit: <span id="live-feeder-badge" class="bg-emerald-950 text-fxgreen px-1.5 py-0.5 rounded font-black border border-fxgreen/40">2</span></span>
+                    </div>
+
+                    <div class="grid grid-cols-4 gap-2 bg-slate-950/90 p-2 rounded border border-slate-800 text-[10px]">
+                        <div>
+                            <span class="text-slate-400">50t Imb %:</span>
+                            <input id="filter-min-imbalance" type="number" value="58" min="52" max="75" step="1" onchange="refreshAllFilterStatuses()" class="w-12 bg-slate-900 border border-slate-700 rounded px-1 text-fxgreen font-bold text-right float-right">
+                        </div>
+                        <div>
+                            <span class="text-slate-400">Min Streak:</span>
+                            <input id="filter-min-streak" type="number" value="3" min="2" max="8" step="1" onchange="refreshAllFilterStatuses()" class="w-11 bg-slate-900 border border-slate-700 rounded px-1 text-cyan-400 font-bold text-right float-right">
+                        </div>
+                        <div>
+                            <span class="text-slate-400">Max Vel t/s:</span>
+                            <input id="filter-max-velocity" type="number" value="4.5" step="0.5" min="1.0" max="15.0" onchange="refreshAllFilterStatuses()" class="w-12 bg-slate-900 border border-slate-700 rounded px-1 text-gold font-bold text-right float-right">
+                        </div>
+                        <div>
+                            <span class="text-slate-400">Ticks Exp:</span>
+                            <input id="tick-hold-input" type="number" value="1" min="1" max="5" onchange="updateTickHoldOverride()" class="w-11 bg-slate-900 border border-slate-700 rounded px-1 text-white font-bold text-right float-right">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-6 gap-1.5 text-center text-[10px]">
+                        <div class="bg-slate-950 p-1.5 rounded border border-slate-800"><div class="text-slate-400">E/O 50t</div><div id="metric-eo-50" class="text-fxgreen font-bold">60/40%</div></div>
+                        <div class="bg-slate-950 p-1.5 rounded border border-slate-800"><div class="text-slate-400">25t / 100t</div><div id="metric-eo-windows" class="text-cyan-400 font-bold">64 / 56%</div></div>
+                        <div class="bg-slate-950 p-1.5 rounded border border-slate-800"><div class="text-slate-400">Run Streak</div><div id="metric-streak" class="text-gold font-bold">4t Odd</div></div>
+                        <div class="bg-slate-950 p-1.5 rounded border border-slate-800"><div class="text-slate-400">BB(20,2)</div><div id="metric-bb-status" class="text-fxgreen font-bold">ACTIVE</div></div>
+                        <div class="bg-slate-950 p-1.5 rounded border border-slate-800"><div class="text-slate-400">RSI(14)</div><div id="metric-rsi-status" class="text-fxgreen font-bold">51.4</div></div>
+                        <div class="bg-slate-950 p-1.5 rounded border border-slate-800"><div class="text-slate-400">Vel / Feed</div><div id="metric-vel-feed" class="text-fxgreen font-bold">1.8t/s OK</div></div>
+                    </div>
+
+                    <!-- 0-9 SPECIFIC DIGIT DOMINANCE HEATMAP (LAST 20 TICKS) -->
+                    <div class="flex justify-between items-center text-[9px] text-slate-400 pt-0.5">
+                        <span>0–9 Specific Digit Dominance Heatmap (Last 20 Ticks • * = Locked Feeder Digit • Warn if >=30% Single Digit)</span>
+                        <span id="heatmap-dominance-warning" class="text-fxgreen font-bold">Balanced Spread</span>
+                    </div>
+                    <div id="digit-histogram-strip" class="grid grid-cols-10 gap-1 text-center text-[9px]"></div>
+                </div>
+            </div>
+
+            <!-- MAX 6 RUNS EXECUTION & GUARDRAILS PANEL -->
+            <div class="bg-slate-950/85 backdrop-blur-xl border-2 border-gold rounded-2xl p-4 shadow-2xl space-y-4 font-mono">
+                <div class="flex justify-between items-center border-b border-slate-800 pb-2 flex-wrap gap-2">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-gold">Even / Odd Pro Execution (Max 6 Runs Cap • True Deriv Feed • Auto-Shift)</h2>
+                    <span id="pnl-summary-badge" class="text-[10px] font-bold text-slate-950 bg-fxgreen px-2.5 py-1 rounded">NET P&L: $0.00</span>
+                </div>
+
+                <!-- MAX 6 RUNS & PROFIT / LOSS GUARDRAILS -->
+                <div class="grid grid-cols-4 gap-2 bg-slate-900/90 p-2.5 rounded-xl border border-slate-800 text-[10px]">
+                    <div>
+                        <div class="text-gold">Runs (1–6 Cap)</div>
+                        <input id="runs-target-input" type="number" value="3" min="1" max="6" onchange="updateRunsTargetOverride()" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-gold font-bold">
+                    </div>
+                    <div>
+                        <div class="text-fxgreen">Profit Lock ($)</div>
+                        <input id="session-profit-target" type="number" value="3.00" min="0.25" step="0.25" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-fxgreen font-bold">
+                    </div>
+                    <div>
+                        <div class="text-slate-400">Stop-Loss ($)</div>
+                        <input id="session-stop-loss" type="number" value="2.00" min="0.25" step="0.25" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-rose-400 font-bold">
+                    </div>
+                    <div>
+                        <div class="text-slate-400">Shift Check (s)</div>
+                        <input id="loss-cooldown-sec" type="number" value="12" min="4" max="30" onchange="updateRotationIntervalFromInput()" class="mt-1 w-full bg-slate-950 border border-slate-700 rounded px-2 py-1 text-cyan-400 font-bold">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- MANUAL EVEN/ODD RUN (MAX 6) -->
+                    <div class="bg-slate-900 p-3.5 rounded-xl border border-emerald-500/40 space-y-3">
+                        <div class="flex justify-between items-center text-[10px]">
+                            <span class="font-bold text-fxgreen uppercase">Manual Pro Setup (Max 6 Runs)</span>
+                            <span class="text-slate-400">Stake ($): <input id="manual-stake" type="number" value="1.00" min="0.35" step="0.1" onchange="updateSignalUI(currentSymbol)" class="w-16 bg-slate-950 border border-slate-700 rounded px-1.5 py-0.5 text-white text-right"></span>
+                        </div>
+                        <div class="text-xs text-slate-300 space-y-1">
+                            <div class="flex justify-between"><span class="text-slate-400">Asset & Entry Digit:</span><span id="man-asset" class="text-white font-bold">R_10 • Feeder Digit 2</span></div>
+                            <div class="flex justify-between"><span class="text-slate-400">Contract:</span><span id="man-strat" class="text-gold font-bold">EVEN (Reversion)</span></div>
+                            <div class="flex justify-between"><span class="text-slate-400">TF / Ticks / Runs:</span><span id="man-trigger" class="text-fxgreen font-bold">1m • 1t • 3/6 Runs</span></div>
+                        </div>
+                        <button onclick="executeAutomatedManualTrade()" id="btn-exec-manual" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black py-2.5 rounded-xl text-xs uppercase transition shadow-[0_0_15px_rgba(0,255,136,0.4)]">
+                            Start Max-6-Run Even/Odd
+                        </button>
+                    </div>
+
+                    <!-- BULK PRO BASKET -->
+                    <div class="bg-slate-900 p-3.5 rounded-xl border border-cyan-500/40 space-y-3">
+                        <div class="flex justify-between items-center text-[10px]">
+                            <span class="font-bold text-cyan-400 uppercase">Bulk Multi-Asset Basket</span>
+                            <span class="text-slate-400">Basket: <select id="bulk-count" class="bg-slate-950 border border-slate-700 rounded text-white px-1 py-0.5"><option value="3">3 Assets</option><option value="5" selected>5 Assets</option><option value="6">6 Assets</option></select></span>
+                        </div>
+                        <div class="space-y-1.5 text-xs">
+                            <div class="flex justify-between items-center text-slate-400">
+                                <span>Stake ($):</span>
+                                <input id="bulk-stake" type="number" value="1.00" min="0.35" step="0.1" class="w-20 bg-slate-950 border border-slate-700 rounded px-2 py-0.5 text-white text-right font-bold">
+                            </div>
+                            <div class="flex justify-between items-center text-slate-400">
+                                <span>Run Cap & Shift:</span>
+                                <span class="text-fxgreen font-bold">Max 6 Runs • Auto-Shift</span>
+                            </div>
+                        </div>
+                        <button onclick="executeAutomatedBulkTrade()" id="btn-exec-bulk" class="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-black py-2.5 rounded-xl text-xs uppercase transition shadow-[0_0_15px_rgba(0,168,255,0.4)]">
+                            Start Bulk Max-6-Run Basket
+                        </button>
+                    </div>
+                </div>
+
+                <!-- LIVE TRANSACTION & SCAN LOG -->
+                <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2">
+                    <div class="flex justify-between items-center text-[10px]">
+                        <span class="font-bold text-fxgreen uppercase">Live Even/Odd Deriv Feed, BB(20,2), RSI(14), Streak & Auto-Shift Log</span>
+                        <span id="tx-status-pill" class="text-slate-400">Even/Odd Pro Scanner Armed</span>
+                    </div>
+                    <div id="live-transaction-log" class="max-h-[115px] overflow-y-auto space-y-1 text-[10px] font-mono text-slate-300">
+                        <div class="text-slate-500 italic">Tracking true Deriv tick feed, BB(20,2) squeeze, RSI(14), 25/50/100 Even/Odd distribution, 0–9 heatmap, and streak exhaustion across Volatility, Volatility 1s, and Jump indices...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- COLUMN 4: ENTRY POINT DIGIT MONITOR + EVEN/ODD BOATS -->
+        <div class="space-y-6">
+            <!-- ENTRY DIGIT MONITOR -->
+            <div class="bg-slate-950/85 backdrop-blur-xl border border-emerald-500/50 rounded-2xl p-4 shadow-2xl space-y-3 font-mono">
+                <div class="flex justify-between items-center">
+                    <h2 class="text-xs font-bold uppercase tracking-wider text-fxgreen">Entry Point Digit Monitor</h2>
+                    <span id="streak-lock-badge" class="text-[10px] font-bold text-fxgreen bg-emerald-950 px-2 py-1 rounded border border-emerald-600">RUNS: 0/3</span>
+                </div>
+
+                <div class="bg-slate-900 p-3 rounded-xl border border-slate-800 space-y-2 text-center">
+                    <div class="text-[10px] text-slate-400 uppercase tracking-widest">LOCKED ENTRY FEEDER DIGIT</div>
+                    <div id="stable-entry-digit-display" class="text-4xl font-black text-fxgreen fx-glow">2</div>
+                    <div class="flex justify-around text-[10px] pt-1 border-t border-slate-800">
+                        <span class="text-cyan-400">TF / Ticks: <b id="momentum-readout">1m / 1t</b></span>
+                        <span class="text-emerald-400">Loss Guard: <b id="noise-readout">0/2</b></span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- EVEN/ODD BOATS HUB -->
+            <div class="bg-slate-950/85 backdrop-blur-xl border border-emerald-500/60 rounded-2xl p-4 shadow-2xl space-y-3 font-mono">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-xs font-bold uppercase tracking-wider text-fxgreen">Even / Odd Pro Boats</h2>
+                        <span class="text-[10px] text-gold">1–5 Ticks Expiry • Max 6 Runs Cap</span>
+                    </div>
+                    <span id="active-boat-badge" class="text-[10px] font-bold text-slate-950 bg-fxgreen px-2 py-0.5 rounded">BOAT 1 ARMED</span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 text-[10px]">
+                    <button onclick="selectBoat(1)" id="boat-1" class="p-2 rounded-xl border bg-emerald-950 border-fxgreen text-left shadow-[0_0_12px_rgba(0,255,136,0.4)] transition animate-pulse"><div class="font-bold text-fxgreen">Boat 1</div><div class="text-[8px] text-gold">Even Reversion</div></button>
+                    <button onclick="selectBoat(2)" id="boat-2" class="p-2 rounded-xl border bg-slate-900 border-slate-800 text-left hover:border-fxgreen transition"><div class="font-bold text-white">Boat 2</div><div class="text-[8px] text-slate-400">Odd Reversion</div></button>
+                    <button onclick="selectBoat(3)" id="boat-3" class="p-2 rounded-xl border bg-slate-900 border-slate-800 text-left hover:border-fxgreen transition"><div class="font-bold text-white">Boat 3</div><div class="text-[8px] text-slate-400">4+ Streak Break</div></button>
+                    <button onclick="selectBoat(4)" id="boat-4" class="p-2 rounded-xl border bg-slate-900 border-slate-800 text-left hover:border-fxgreen transition"><div class="font-bold text-white">Boat 4</div><div class="text-[8px] text-slate-400">Even Trend Ride</div></button>
+                    <button onclick="selectBoat(5)" id="boat-5" class="p-2 rounded-xl border bg-slate-900 border-slate-800 text-left hover:border-fxgreen transition"><div class="font-bold text-white">Boat 5</div><div class="text-[8px] text-gold">Odd Trend Ride</div></button>
+                    <button onclick="selectBoat(6)" id="boat-6" class="p-2 rounded-xl border bg-slate-900 border-slate-800 text-left hover:border-fxgreen transition"><div class="font-bold text-white">Boat 6</div><div class="text-[8px] text-slate-400">BB Active + Imb</div></button>
+                    <button onclick="selectBoat(7)" id="boat-7" class="p-2 rounded-xl border bg-slate-900 border-slate-800 text-left hover:border-fxgreen transition"><div class="font-bold text-white">Boat 7</div><div class="text-[8px] text-slate-400">RSI Neutral Rej</div></button>
+                    <button onclick="selectBoat(8)" id="boat-8" class="p-2 rounded-xl border bg-slate-900 border-slate-800 text-left hover:border-fxgreen transition"><div class="font-bold text-white">Boat 8</div><div class="text-[8px] text-gold">Zero-Spike Clean</div></button>
+                    <button onclick="selectBoat(9)" id="boat-9" class="p-2 rounded-xl border bg-slate-900 border-slate-800 text-left hover:border-fxgreen transition"><div class="font-bold text-white">Boat 9</div><div class="text-[8px] text-gold">3-Layer Auto Pro</div></button>
+                </div>
+
+                <button onclick="stopAllAutomation()" class="w-full bg-rose-600/20 hover:bg-rose-600 text-rose-400 hover:text-white border border-rose-500/40 font-bold py-2 rounded-xl text-[10px] uppercase transition">
+                    Stop Active Runs (Even/Odd Pro Scanner Continues)
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <footer class="bg-slate-950/90 backdrop-blur-md border-t border-slate-800/80 py-3 px-6 text-center text-[11px] text-slate-400 font-mono space-y-1">
+        <div>Elhadart Even/Odd Pro Synthetic Scanner &copy; 2026 | True Deriv Ticks • BB(20,2) • RSI(14) • 25/50/100 Freq • 0–9 Heatmap • Max 6 Runs</div>
+        <div class="text-[10px] text-slate-500">Risk Disclaimer: Synthetic indices operate on independent RNG ticks; statistical filters structure entries and risk but cannot guarantee future outcomes. Test on Demo first.</div>
+    </footer>
+
+    <script src="derivApi.js"></script>
+    <script src="aiBotsEngine.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
